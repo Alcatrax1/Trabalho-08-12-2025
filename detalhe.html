@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+    
+    <style>
+        .img-miniatura {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid #ddd;
+            margin: 5px;
+            transition: 0.3s;
+        }
+        .img-miniatura:hover {
+            border-color: #0d6efd;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="minha-navbar">
+        <div class="container-nav">
+            <a class="logo" href="index.html">Minha Loja</a>
+            <div class="menu-direita">
+                <a href="index.html" class="btn btn-secondary">Voltar</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="card shadow p-4">
+            <div class="row">
+                
+                <div class="col-md-6 text-center">
+                    <img id="img-principal" src="" class="img-fluid rounded mb-3" style="max-height: 400px; object-fit: contain;">
+                    
+                    <div id="galeria-imagens" class="d-flex justify-content-center flex-wrap">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Cód: <span id="codigo-produto">--</span></small>
+                    
+                    <h2 id="titulo" class="fw-bold mt-2">Carregando...</h2>
+                    
+                    <div class="mb-3">
+                        <span class="badge bg-warning text-dark">★ <span id="avaliacao">0</span></span>
+                        <span class="ms-2 text-secondary">Estoque: <span id="estoque">0</span></span>
+                    </div>
+
+                    <h3 class="text-primary mb-3">R$ <span id="preco">0.00</span></h3>
+
+                    <p id="descricao" class="text-secondary lead fs-6">
+                        ...
+                    </p>
+
+                    <hr>
+
+                    <button id="btn-comprar" class="btn btn-primary btn-lg w-100 mt-2">
+                        Comprar Agora
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const p = new URLSearchParams(window.location.search);
+        const id = p.get("id");
+
+        async function carproduto() {
+            if (!id) {
+                window.location.href = "index.html";
+                return;
+            }
+
+            try {
+                const res = await fetch(`https://dummyjson.com/products/${id}`);
+                const prod = await res.json();
+
+                document.getElementById("codigo-produto").innerText = prod.id;
+                document.getElementById("titulo").innerText = prod.title;
+                document.getElementById("descricao").innerText = prod.description;
+                document.getElementById("avaliacao").innerText = prod.rating;
+                document.getElementById("estoque").innerText = prod.stock;
+                
+                const pf = (prod.price * 5);
+                document.getElementById("preco").innerText = pf.toFixed(2);
+
+                const imgP = document.getElementById("img-principal");
+                imgP.src = prod.thumbnail;
+
+                const gal = document.getElementById("galeria-imagens");
+                gal.innerHTML = ""; 
+
+                if(prod.images) {
+                    prod.images.forEach(url => {
+                        const i = document.createElement("img");
+                        i.src = url;
+                        i.classList.add("img-miniatura");
+                        i.onclick = () => imgP.src = url;
+                        gal.appendChild(i);
+                    });
+                }
+
+                const btn = document.getElementById("btn-comprar");
+                
+                btn.onclick = function() {
+                    try {
+                        if (!prod || !pf) {
+                            throw new Error("Erro dados");
+                        }
+
+                        const item = {
+                            id: prod.id,
+                            titulo: prod.title,
+                            preco: pf,
+                            imagem: prod.thumbnail,
+                            quantidade: 1
+                        };
+
+                        let cart = JSON.parse(localStorage.getItem("meuCarrinho")) || [];
+                        cart.push(item);
+                        localStorage.setItem("meuCarrinho", JSON.stringify(cart));
+                        
+                        alert("Salvo!");
+                        window.location.href = "carrinho.html"; 
+
+                    } catch (e) {
+                        alert("Erro: " + e.message);
+                    }
+                };
+
+            } catch (e) {
+                alert("Erro ao carregar.");
+            }
+        }
+
+        carproduto();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

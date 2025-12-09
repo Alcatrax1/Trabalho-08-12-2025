@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagamento | Minha Loja</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <nav class="minha-navbar">
+        <div class="container-nav">
+            <a class="logo" href="index.html">Minha Loja</a>
+        </div>
+    </nav>
+
+    <div class="container mt-4" style="max-width: 600px;">
+        <div class="card shadow p-4">
+            <h3 class="mb-4">Finalizar Pagamento</h3>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">Escolha a forma de pagamento:</label>
+                <div class="btn-group w-100" role="group">
+                    <input type="radio" class="btn-check" name="metodoPagamento" id="radio-cartao" autocomplete="off" checked onclick="mudarMetodo('cartao')">
+                    <label class="btn btn-outline-primary" for="radio-cartao">💳 Cartão de Crédito</label>
+
+                    <input type="radio" class="btn-check" name="metodoPagamento" id="radio-pix" autocomplete="off" onclick="mudarMetodo('pix')">
+                    <label class="btn btn-outline-success" for="radio-pix">💠 PIX</label>
+                </div>
+            </div>
+
+            <div id="form-cartao">
+                <div class="mb-3">
+                    <label>Nome no Cartão</label>
+                    <input type="text" class="form-control" placeholder="COMO NO CARTAO">
+                </div>
+
+                <div class="mb-3">
+                    <label>Número do Cartão</label>
+                    <input type="text" id="numCartao" class="form-control" placeholder="0000 0000 0000 0000" maxlength="16" onkeyup="validarCartao()">
+                    <div id="msg-erro-cartao" class="text-danger small mt-1 d-none">Número de cartão inválido.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-4">
+                        <label>Mês</label>
+                        <select class="form-select">
+                            <option>01</option><option>02</option><option>03</option><option>04</option>
+                            <option>05</option><option>06</option><option>07</option><option>08</option>
+                            <option>09</option><option>10</option><option>11</option><option>12</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label>Ano</label>
+                        <select class="form-select">
+                            <option>2025</option><option>2026</option><option>2027</option><option>2028</option>
+                            <option>2029</option><option>2030</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label>CVV</label>
+                        <input type="text" class="form-control" placeholder="123" maxlength="3">
+                    </div>
+                </div>
+<div class="mt-4 border-top pt-3">
+    <label class="form-label fw-bold">🔐 Validação de Segurança (Face ID)</label>
+    <p class="small text-muted">Para sua segurança, capture uma foto do seu rosto para validar o cartão.</p>
+
+    <div class="text-center">
+        <video id="video-camera" width="100%" style="max-width: 300px; border-radius: 10px; display: none;" autoplay></video>
+        
+        <canvas id="canvas-foto" style="display: none; max-width: 300px; border-radius: 10px;"></canvas>
+
+        <div class="mt-2">
+            <button type="button" onclick="iniciarCamera()" id="btn-iniciar-cam" class="btn btn-outline-dark btn-sm">
+                📸 Abrir Câmera
+            </button>
+            <button type="button" onclick="tirarFoto()" id="btn-tirar-foto" class="btn btn-success btn-sm d-none">
+                Capturar Rosto
+            </button>
+        </div>
+        
+        <p id="msg-face-ok" class="text-success fw-bold mt-2 d-none">✅ Rosto Validado!</p>
+    </div>
+</div>
+                <button id="btn-finalizar-cartao" class="btn btn-primary w-100 mt-4" disabled onclick="irParaSucesso()">
+                    Confirmar Compra
+                </button>
+            </div>
+
+            <div id="area-pix" class="d-none text-center">
+                <p>Ao clicar abaixo, um código será gerado.</p>
+                <button id="btn-gerar-pix" class="btn btn-success w-100" onclick="iniciarPix()">
+                    Gerar Código PIX
+                </button>
+
+                <div id="conteudo-pix" class="d-none mt-4 border p-3 rounded bg-white">
+                    <h5 class="text-muted">Copie e cole este código:</h5>
+                    <div class="alert alert-secondary text-break fw-bold" id="codigo-pix-texto">
+                        </div>
+                    
+                    <div class="mt-3">
+                        <div class="spinner-border text-success mb-2" role="status"></div>
+                        <p class="text-success fw-bold">Aguardando pagamento...</p>
+                        <p class="text-danger">Redirecionando em <span id="contador">10</span> segundos.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function mudarMetodo(metodo) {
+            if (metodo === 'cartao') {
+                document.getElementById('form-cartao').classList.remove('d-none');
+                document.getElementById('area-pix').classList.add('d-none');
+            } else {
+                document.getElementById('form-cartao').classList.add('d-none');
+                document.getElementById('area-pix').classList.remove('d-none');
+            }
+        }
+
+        function validarCartao() {
+            const input = document.getElementById('numCartao');
+            const btn = document.getElementById('btn-finalizar-cartao');
+            const msgErro = document.getElementById('msg-erro-cartao');
+            const numero = input.value.replace(/\D/g, ''); 
+
+            if (numero.length !== 16 || isNaN(numero)) {
+                invalidar();
+                return;
+            }
+
+           
+            let soma = 0;
+            let deveDobrar = false;
+
+            for (let i = numero.length - 1; i >= 0; i--) {
+                let digito = parseInt(numero.charAt(i));
+
+                if (deveDobrar) {
+                    digito *= 2;
+                    if (digito > 9) digito -= 9;
+                }
+
+                soma += digito;
+                deveDobrar = !deveDobrar;
+            }
+
+            if (soma % 10 === 0) {
+                input.classList.remove('is-invalid');
+                input.classList.add('is-valid');
+                btn.disabled = false; 
+                msgErro.classList.add('d-none');
+            } else {
+                invalidar();
+            }
+
+            function invalidar() {
+                input.classList.add('is-invalid');
+                input.classList.remove('is-valid');
+                btn.disabled = true; 
+                msgErro.classList.remove('d-none');
+            }
+        }
+
+        function iniciarPix() {
+            document.getElementById('btn-gerar-pix').classList.add('d-none');
+            document.getElementById('conteudo-pix').classList.remove('d-none');
+
+            const codigoAleatorio = "00020126360014BR.GOV.PIX" + Math.random().toString(36).slice(-10).toUpperCase();
+            document.getElementById('codigo-pix-texto').innerText = codigoAleatorio;
+
+            let tempo = 10;
+            const elementoContador = document.getElementById('contador');
+            
+            const intervalo = setInterval(() => {
+                tempo--;
+                elementoContador.innerText = tempo;
+
+                if (tempo <= 0) {
+                    clearInterval(intervalo);
+                    irParaSucesso(); 
+                }
+            }, 1000);
+        }
+
+        
+        function irParaSucesso() {
+            const pedido = localStorage.getItem("meuCarrinho");
+            
+            localStorage.setItem("ultimoPedido", pedido);
+
+            localStorage.removeItem("meuCarrinho"); 
+            
+            window.location.href = "sucesso.html";
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
